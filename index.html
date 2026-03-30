@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Data Komplek Diamond 6</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f2f2f2;
+  }
+  header {
+    background: #2e7d32;
+    color: #fff;
+    text-align: center;
+    padding: 10px;
+  }
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    gap: 8px;
+    padding: 10px;
+    max-width: 900px;
+    margin: auto;
+  }
+  .house {
+    background: #fff;
+    color: #2e7d32;
+    border: 2px solid #2e7d32;
+    border-radius: 8px;
+    height: 60px;
+    text-align: center;
+    line-height: 55px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .house:hover {
+    background: #2e7d32;
+    color: #fff;
+  }
+  .section-title {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 1.2em;
+    font-weight: bold;
+  }
+  .modal {
+    display: none;
+    position: fixed;
+    z-index: 999;
+    left: 0; top: 0;
+    width: 100%; height: 100%;
+    background-color: rgba(0,0,0,0.4);
+  }
+  .modal-content {
+    background-color: #fff;
+    margin: 5% auto;
+    padding: 20px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 500px;
+  }
+  label {
+    display: block;
+    margin-top: 10px;
+    font-weight: bold;
+  }
+  input, select, textarea {
+    width: 100%;
+    padding: 7px;
+    margin-top: 4px;
+    border-radius: 6px;
+    border: 1px solid #aaa;
+    font-size: 14px;
+  }
+  textarea {
+    resize: vertical;
+  }
+  button {
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: #2e7d32;
+    color: white;
+    cursor: pointer;
+  }
+  button:hover {
+    background-color: #1b5e20;
+  }
+  .penghuni-card {
+    background: #e8f5e9;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .actions {
+    margin-top: 6px;
+  }
+  .actions button {
+    background-color: #388e3c;
+    margin-right: 5px;
+  }
+  .actions button.delete {
+    background-color: #c62828;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Data Komplek Diamond 6</h1>
+  <p>Klik rumah untuk melihat atau menambah penghuni</p>
+</header>
+
+<!-- Blok A -->
+<div class="section-title">🏠 Blok A (13 Rumah)</div>
+<div class="grid-container" id="blokA"></div>
+
+<!-- Blok B -->
+<div class="section-title">🏠 Blok B (52 Rumah)</div>
+<div class="grid-container" id="blokB"></div>
+
+<!-- Blok C -->
+<div class="section-title">🏠 Blok C (56 Rumah)</div>
+<div class="grid-container" id="blokC"></div>
+
+<!-- Modal Daftar Penghuni -->
+<div id="dataModal" class="modal">
+  <div class="modal-content">
+    <h2>Data Penghuni Rumah <span id="rumahID"></span></h2>
+    <div id="daftarPenghuni"></div>
+    <button id="tambahBtn">+ Tambah Penghuni</button>
+    <button onclick="closeModal()">Tutup</button>
+  </div>
+</div>
+
+<!-- Modal Form -->
+<div id="formModal" class="modal">
+  <div class="modal-content">
+    <h2 id="formTitle">Tambah Penghuni</h2>
+    <form id="formPenghuni">
+      <label>Nama</label>
+      <input type="text" id="nama" required>
+      <label>NIK</label>
+      <input type="text" id="nik" required>
+      <label>Tempat / Tanggal Lahir</label>
+      <input type="text" id="ttl" placeholder="Contoh: Bandung, 12 Mei 2000" required>
+      <label>Alamat</label>
+      <textarea id="alamat" required></textarea>
+      <label>Jenis Kelamin</label>
+      <select id="jk" required>
+        <option value="">-- Pilih --</option>
+        <option value="Laki-laki">Laki-laki</option>
+        <option value="Perempuan">Perempuan</option>
+      </select>
+      <label>Pekerjaan</label>
+      <input type="text" id="pekerjaan">
+      <label>Keterangan</label>
+      <textarea id="keterangan"></textarea>
+      <button type="submit">Simpan</button>
+      <button type="button" onclick="closeForm()">Batal</button>
+    </form>
+  </div>
+</div>
+
+<script>
+let dataKomplek = JSON.parse(localStorage.getItem("dataKomplek")) || {};
+let currentRumah = null;
+let editIndex = null;
+
+// Membuat rumah otomatis
+function generateHouses(containerId, prefix, count) {
+  const container = document.getElementById(containerId);
+  for (let i = 1; i <= count; i++) {
+    const div = document.createElement("div");
+    div.className = "house";
+    div.dataset.id = prefix + i;
+    div.textContent = prefix + i;
+    div.onclick = () => openModal(div.dataset.id);
+    container.appendChild(div);
+  }
+}
+generateHouses("blokA", "A", 13);
+generateHouses("blokB", "B", 52);
+generateHouses("blokC", "C", 56);
+
+// Modal fungsi
+function openModal(id) {
+  currentRumah = id;
+  document.getElementById("rumahID").textContent = id;
+  renderDaftar();
+  document.getElementById("dataModal").style.display = "block";
+}
+function closeModal() {
+  document.getElementById("dataModal").style.display = "none";
+}
+window.onclick = function(e) {
+  if (e.target.classList.contains('modal')) {
+    e.target.style.display = "none";
+  }
+}
+
+// Render daftar penghuni
+function renderDaftar() {
+  const container = document.getElementById("daftarPenghuni");
+  container.innerHTML = "";
+  const list = dataKomplek[currentRumah] || [];
+  if (list.length === 0) {
+    container.innerHTML = "<p><i>Belum ada penghuni.</i></p>";
+    return;
+  }
+  list.forEach((p, i) => {
+    const div = document.createElement("div");
+    div.className = "penghuni-card";
+    div.innerHTML = `
+      <b>Nama:</b> ${p.nama}<br>
+      <b>NIK:</b> ${p.nik}<br>
+      <b>Tempat/Tanggal Lahir:</b> ${p.ttl}<br>
+      <b>Alamat:</b> ${p.alamat}<br>
+      <b>Jenis Kelamin:</b> ${p.jk}<br>
+      <b>Pekerjaan:</b> ${p.pekerjaan || "-"}<br>
+      <b>Keterangan:</b> ${p.keterangan || "-"}<br>
+      <div class="actions">
+        <button onclick="editPenghuni(${i})">Edit</button>
+        <button class="delete" onclick="hapusPenghuni(${i})">Hapus</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// Tambah/edit form
+document.getElementById("tambahBtn").onclick = () => {
+  editIndex = null;
+  document.getElementById("formTitle").textContent = "Tambah Penghuni";
+  document.getElementById("formPenghuni").reset();
+  document.getElementById("formModal").style.display = "block";
+};
+function closeForm() {
+  document.getElementById("formModal").style.display = "none";
+}
+document.getElementById("formPenghuni").addEventListener("submit", e => {
+  e.preventDefault();
+  const data = {
+    nama: nama.value,
+    nik: nik.value,
+    ttl: ttl.value,
+    alamat: alamat.value,
+    jk: jk.value,
+    pekerjaan: pekerjaan.value,
+    keterangan: keterangan.value
+  };
+  if (!dataKomplek[currentRumah]) dataKomplek[currentRumah] = [];
+  if (editIndex === null) {
+    dataKomplek[currentRumah].push(data);
+  } else {
+    dataKomplek[currentRumah][editIndex] = data;
+  }
+  localStorage.setItem("dataKomplek", JSON.stringify(dataKomplek));
+  closeForm();
+  renderDaftar();
+});
+
+function editPenghuni(i) {
+  const p = dataKomplek[currentRumah][i];
+  nama.value = p.nama;
+  nik.value = p.nik;
+  ttl.value = p.ttl;
+  alamat.value = p.alamat;
+  jk.value = p.jk;
+  pekerjaan.value = p.pekerjaan;
+  keterangan.value = p.keterangan;
+  editIndex = i;
+  document.getElementById("formTitle").textContent = "Edit Penghuni";
+  document.getElementById("formModal").style.display = "block";
+}
+function hapusPenghuni(i) {
+  if (confirm("Yakin hapus penghuni ini?")) {
+    dataKomplek[currentRumah].splice(i, 1);
+    localStorage.setItem("dataKomplek", JSON.stringify(dataKomplek));
+    renderDaftar();
+  }
+}
+</script>
+</body>
+</html>
